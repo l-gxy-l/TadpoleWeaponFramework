@@ -1,0 +1,7 @@
+# Local guard toggle state; the public guard files are tracked separately.
+.no-claude/state.json
+.claude/settings.local.json
+
+# Local build and packaging outputs.
+/build/
+/*.zip
