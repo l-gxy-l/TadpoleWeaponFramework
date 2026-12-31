@@ -252,7 +252,7 @@ namespace
             ModName = STR("TadpoleWeaponFramework");
             ModVersion = STR("0.51.0-probe.46");
             ModDescription = STR("Event-driven keyboard and mouse edge bridge for TadpoleWeaponFramework");
-            ModAuthors = STR("Codex");
+            ModAuthors = STR("l-gxy-l");
             m_process_id = ::GetCurrentProcessId();
             m_instance = this;
         }
