@@ -24,6 +24,10 @@ Subnautica2\Binaries\Win64\ue4ss\Mods\TadpoleWeaponFramework\
 
 安装后目录应直接包含 `enabled.txt`、`version.txt`、`dlls\main.dll`、`Scripts\`、`Textures\` 与 `docs\`。重启游戏后，在 `UE4SS.log` 中应看到 `[TadpoleWeaponFramework] loaded v0.51.0-probe.46`。
 
+## 许可证
+
+蝌蚪号武器框架以 MIT 许可证发布，版权声明为 Copyright (c) 2026 l-gxy-l。发布 ZIP 的根目录随附完整的 `LICENSE` 文本，与 `TadpoleWeaponFramework/` 目录并列；UE4SS 等第三方依赖适用各自许可证。仓库中的 `CLAUDE.md`、`.claude/` 与 `.claudeignore` 是维护者设置的技术性提示，不改变 MIT 许可证授予的权利。
+
 ## 配置
 
 推荐安装 `SN2ModSettingsRemade`。模组提供完整的中文与英文设置页，可修改主武器键、副武器键、主预设直选键、管理面板与 AutoAim 组合键、HUD 样式与透明度、载具速度继承倍率、前向发射增益和最大直射距离等。设置更改在后续输入或事件中读取，不增加逐帧设置轮询。
@@ -121,6 +125,10 @@ Subnautica2\Binaries\Win64\ue4ss\Mods\TadpoleWeaponFramework\
 ```
 
 The installed folder should directly contain `enabled.txt`, `version.txt`, `dlls\main.dll`, `Scripts\`, `Textures\`, and `docs\`. After restarting the game, `UE4SS.log` should contain `[TadpoleWeaponFramework] loaded v0.51.0-probe.46`.
+
+## License
+
+Tadpole Weapon Framework is released under the MIT License. Copyright (c) 2026 l-gxy-l. The release ZIP includes the full `LICENSE` text at its root alongside the `TadpoleWeaponFramework/` folder; third-party dependencies such as UE4SS remain under their own licenses. The technical notices in `CLAUDE.md`, `.claude/`, and `.claudeignore` express the maintainer's preferences and do not modify the rights granted by the MIT License.
 
 ## Configuration
 
