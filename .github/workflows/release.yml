@@ -1,0 +1,110 @@
+name: Package GitHub Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-release:
+    name: Package release assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.sha }}
+          persist-credentials: false
+
+      - name: Validate release inputs
+        id: metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d TadpoleWeaponFramework || {
+            echo "::error::Missing required release directory: TadpoleWeaponFramework"
+            exit 1
+          }
+          for path in LICENSE NEXUS_DEVELOPERS.md NEXUS_RELEASE.md; do
+            test -f "$path" || {
+              echo "::error::Missing required release file: $path"
+              exit 1
+            }
+          done
+
+          version="$(tr -d '\r\n' < TadpoleWeaponFramework/version.txt)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid TadpoleWeaponFramework/version.txt: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Create release archive
+        id: package
+        shell: bash
+        env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          asset="TadpoleWeaponFramework-${VERSION}.zip"
+          archive="$RUNNER_TEMP/$asset"
+          stage="$RUNNER_TEMP/release-stage"
+
+          rm -rf "$stage"
+          mkdir -p "$stage"
+          cp -a TadpoleWeaponFramework "$stage/"
+          cp -a LICENSE NEXUS_DEVELOPERS.md NEXUS_RELEASE.md "$stage/"
+
+          expected=(LICENSE NEXUS_DEVELOPERS.md NEXUS_RELEASE.md TadpoleWeaponFramework)
+          mapfile -t staged < <(find "$stage" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
+          if [[ "${staged[*]}" != "${expected[*]}" ]]; then
+            echo "::error::Unexpected release staging layout: ${staged[*]}"
+            exit 1
+          fi
+
+          rm -f "$archive"
+          (
+            cd "$stage"
+            zip -9 -qr "$archive" LICENSE NEXUS_DEVELOPERS.md NEXUS_RELEASE.md TadpoleWeaponFramework
+          )
+
+          mapfile -t archived < <(unzip -Z1 "$archive" | cut -d/ -f1 | LC_ALL=C sort -u)
+          if [[ "${archived[*]}" != "${expected[*]}" ]]; then
+            echo "::error::Unexpected release archive layout: ${archived[*]}"
+            exit 1
+          fi
+
+          checksum="$(sha256sum "$archive" | awk '{print $1}')"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### GitHub Release package"
+            echo
+            echo "- Archive: $asset"
+            echo "- SHA-256: $checksum"
+            echo '- Top-level entries: `LICENSE`, `NEXUS_DEVELOPERS.md`, `NEXUS_RELEASE.md`, `TadpoleWeaponFramework/`'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Store package as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TadpoleWeaponFramework-${{ steps.metadata.outputs.version }}
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+
+      - name: Attach package to GitHub Release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" "$ARCHIVE" --clobber
