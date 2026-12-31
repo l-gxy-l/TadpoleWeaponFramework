@@ -19,10 +19,12 @@ New-Item -ItemType Directory -Path $archiveRoot -Force | Out-Null
 
 # Explicit allowlist: local backups, analysis, artwork, release bundles, build
 # output, dependency checkouts and VCS metadata can never enter by accident.
-foreach ($file in @("CMakeLists.txt", "README.md", "NEXUS_RELEASE.md", "NEXUS_DEVELOPERS.md")) {
+# Keep the license and public guard files with the source distribution so the
+# archive does not lose the terms or contributor guidance kept in the repo.
+foreach ($file in @("CMakeLists.txt", "README.md", "NEXUS_RELEASE.md", "NEXUS_DEVELOPERS.md", "LICENSE", "CLAUDE.md", ".claudeignore")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $archiveRoot
 }
-foreach ($directory in @("src", "tests", "tools")) {
+foreach ($directory in @(".claude", ".github", "src", "tests", "tools")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $directory) -Destination $archiveRoot -Recurse
 }
 
@@ -35,13 +37,19 @@ foreach ($directory in @("docs", "include", "Scripts", "Textures")) {
     Copy-Item -LiteralPath (Join-Path $runtimeRoot $directory) -Destination $stagedRuntime -Recurse
 }
 
+# Keep the project license inside the staged runtime folder so it remains
+# self-contained when extracted and installed on its own.
+Copy-Item -LiteralPath (Join-Path $projectRoot "LICENSE") -Destination (Join-Path $stagedRuntime "LICENSE")
+
 $portableDeps = Join-Path $archiveRoot "deps"
 New-Item -ItemType Directory -Path $portableDeps | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot "tools\deps.CMakeLists.github.txt") -Destination (Join-Path $portableDeps "CMakeLists.txt")
 
 # Reject forbidden artifacts and machine-specific content before creating ZIP.
 $files = @(Get-ChildItem -LiteralPath $archiveRoot -Recurse -Force -File)
-$forbiddenPaths = @("\.git", "\build\", "\backups\", "\analysis\", "\release\", "\artwork\", "\state\")
+# Require the separator after .git so the allowed .github directory is not
+# mistaken for version-control metadata.
+$forbiddenPaths = @("\.git\", "\build\", "\backups\", "\analysis\", "\release\", "\artwork\", "\state\")
 $forbiddenExt = @(".dll", ".zip", ".log", ".dmp", ".pem", ".key", ".env", ".tmp")
 foreach ($file in $files) {
     $relative = $file.FullName.Substring($archiveRoot.Length)

@@ -8,6 +8,7 @@ if ($version -notmatch "^\d+\.\d+\.\d+(-[A-Za-z0-9.]+)?$") { throw "invalid vers
 foreach ($relative in @("enabled.txt", "version.txt", "README.md", "dlls\main.dll", "Scripts\main.lua", "registration.lua", "registration.en.lua")) {
     if (-not (Test-Path -LiteralPath (Join-Path $runtimeRoot $relative) -PathType Leaf)) { throw "missing runtime file: $relative" }
 }
+if (-not (Test-Path -LiteralPath (Join-Path $projectRoot "LICENSE") -PathType Leaf)) { throw "missing project license: LICENSE" }
 $registrationZh = Get-Content -LiteralPath (Join-Path $runtimeRoot "registration.lua") -Raw
 $registrationEn = Get-Content -LiteralPath (Join-Path $runtimeRoot "registration.en.lua") -Raw
 $mainLua = Get-Content -LiteralPath (Join-Path $runtimeRoot "Scripts\main.lua") -Raw
@@ -36,6 +37,10 @@ if (-not $stageRoot.StartsWith($resolvedProject, [System.StringComparison]::Ordi
 New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
 Copy-Item -LiteralPath $runtimeRoot -Destination $stageRoot -Recurse
 $stagedRuntime = Join-Path $stageRoot "TadpoleWeaponFramework"
+# The release ZIP normally contains only the installable mod folder. Place the
+# root license inside that folder so every distributed copy carries the MIT
+# notice and permission text without keeping a second copy in source control.
+Copy-Item -LiteralPath (Join-Path $projectRoot "LICENSE") -Destination (Join-Path $stagedRuntime "LICENSE")
 $stateDir = Join-Path $stagedRuntime "state"
 if (Test-Path -LiteralPath $stateDir) {
     if (@(Get-ChildItem -LiteralPath $stateDir -Recurse -Force -File).Count -eq 0) { Remove-Item -LiteralPath $stateDir -Recurse -Force }
