@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "enabled": true,
+  "options": {
+    "mode": "soft",
+    "mitncVersion": "1.1",
+    "author": "l-gxy-l",
+    "robotsBlock": false,
+    "tdmRep": false
+  },
+  "backup": {},
+  "updatedAt": "2026-12-31T11:39:26.998Z"
+}
